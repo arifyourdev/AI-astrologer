@@ -4,7 +4,7 @@ Every push to `main` runs `.github/workflows/deploy.yml`:
 
 1. **test**: builds the image and smoke-tests it (health check, home page, rejects injected `system` messages).
 2. **publish**: pushes the image to GitHub Container Registry as `ghcr.io/<owner>/<repo>:<commit-sha>` and `:latest`.
-3. **deploy**: SSHes into the EC2 server, pulls that image, and restarts the `celeste` container on port 80.
+3. **deploy**: SSHes into the EC2 server, pulls that image, restarts the app container (port 8000, localhost only) and runs Caddy in front of it on ports 80/443 with automatic HTTPS for `https://youngbee.online`.
 
 Pull requests run only the test job.
 
@@ -13,8 +13,8 @@ Pull requests run only the test job.
 ### 1. EC2 instance
 - Launch **Amazon Linux 2023** on a **t3.micro** (x86) or **t4g.micro** (ARM, a bit cheaper).
   For t4g, set the repo variable `PLATFORM=linux/arm64` (step 3).
-- Security group inbound: **SSH 22** (your IP only) and **HTTP 80** (anywhere).
-- Optional: attach an **Elastic IP** so the address doesn't change when the instance restarts.
+- Security group inbound: **SSH 22** (your IP only), **HTTP 80** and **HTTPS 443** (anywhere).
+- Attach an **Elastic IP** so the address doesn't change when the instance restarts (the domain points at it).
 
 Install Docker on the instance:
 ```bash
@@ -71,5 +71,13 @@ docker run --rm -p 8000:8000 --env-file .env celeste
 ## Costs to watch
 - **OpenAI usage** is the real cost risk. Set a monthly spending limit in your OpenAI account.
 - **AWS**: create an AWS Budgets alert (for example $1) so nothing surprises you after the free credits run out.
-- **HTTPS**: the app is served over plain HTTP on port 80. For HTTPS, point a domain at the instance and put
-  Caddy or nginx with Let's Encrypt in front of it.
+## Domain and HTTPS
+At your domain's DNS provider (Hostinger for youngbee.online), set:
+
+| Type | Name | Value |
+|---|---|---|
+| A | `@` | the instance's **public** Elastic IP (not the `172.31.x.x` private IP) |
+| CNAME | `www` | `youngbee.online` |
+
+Caddy gets a Let's Encrypt certificate on its own once DNS points at the instance and ports 80/443 are open,
+and `www` redirects to the bare domain. To use a different domain, set the repo variable `DOMAIN`.

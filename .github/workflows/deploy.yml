@@ -141,13 +141,14 @@ jobs:
           OPENAI_SECRET_KEY: ${{ secrets.OPENAI_SECRET_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
           RATE_LIMIT_PER_MIN: ${{ vars.RATE_LIMIT_PER_MIN || '20' }}
+          DOMAIN: ${{ vars.DOMAIN || 'youngbee.online' }}
 
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
 
-          envs: IMAGE,GHCR_USER,GHCR_TOKEN,OPENAI_SECRET_KEY,OPENAI_MODEL,RATE_LIMIT_PER_MIN
+          envs: IMAGE,GHCR_USER,GHCR_TOKEN,OPENAI_SECRET_KEY,OPENAI_MODEL,RATE_LIMIT_PER_MIN,DOMAIN
 
           script: |
             set -eu
@@ -181,11 +182,19 @@ jobs:
             # Stop previous container
             docker rm -f ai-astrologer 2>/dev/null || true
 
-            # Start new container
+            # Private network shared by the app and the Caddy proxy
+            docker network create web 2>/dev/null || true
+
+            # Start new container. Port 8000 is only reachable from the
+            # server itself; the public goes through Caddy on 80/443.
+            # FORWARDED_ALLOW_IPS lets uvicorn read the real client IP
+            # from Caddy's X-Forwarded-For (used by the rate limiter).
             docker run -d \
               --name ai-astrologer \
               --restart unless-stopped \
-              -p 8000:8000 \
+              --network web \
+              -p 127.0.0.1:8000:8000 \
+              -e FORWARDED_ALLOW_IPS='*' \
               --env-file ~/ai-astrologer/.env \
               "$IMAGE"
 
@@ -220,11 +229,42 @@ jobs:
 
             fi
 
+            # ---------- Caddy: domain + automatic HTTPS ----------
+            # Written in place (same inode) so the bind mount sees updates.
+            printf '%s\n' \
+              "www.$DOMAIN {" \
+              "  redir https://$DOMAIN{uri} permanent" \
+              "}" \
+              "" \
+              "$DOMAIN {" \
+              "  encode zstd gzip" \
+              "  reverse_proxy ai-astrologer:8000" \
+              "}" \
+              > ~/ai-astrologer/Caddyfile
+
+            if [ "$(docker inspect -f '{{.State.Running}}' caddy 2>/dev/null)" = "true" ]; then
+              docker exec caddy caddy reload --config /etc/caddy/Caddyfile
+            else
+              docker rm -f caddy 2>/dev/null || true
+              # caddy_data keeps the HTTPS certificates across restarts
+              docker run -d \
+                --name caddy \
+                --restart unless-stopped \
+                --network web \
+                -p 80:80 \
+                -p 443:443 \
+                -p 443:443/udp \
+                -v ~/ai-astrologer/Caddyfile:/etc/caddy/Caddyfile:ro \
+                -v caddy_data:/data \
+                -v caddy_config:/config \
+                caddy:2
+            fi
+
             # Cleanup old unused images
             docker image prune -af --filter "until=72h" || true
 
             echo "=================================="
             echo "Deployment successful!"
             echo "Image: $IMAGE"
-            echo "Application port: 8000"
+            echo "URL: https://$DOMAIN"
             echo "=================================="
