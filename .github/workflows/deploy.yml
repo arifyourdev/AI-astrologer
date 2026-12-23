@@ -98,21 +98,21 @@ jobs:
           envs: IMAGE,GHCR_USER,GHCR_TOKEN,OPENAI_SECRET_KEY,OPENAI_MODEL,RATE_LIMIT_PER_MIN
           script: |
             set -e
-            mkdir -p ~/celeste
+            mkdir -p ~/ai-astrologer
             ( umask 077
               printf 'OPENAI_SECRET_KEY=%s\nOPENAI_MODEL=%s\nRATE_LIMIT_PER_MIN=%s\n' \
-                "$OPENAI_SECRET_KEY" "$OPENAI_MODEL" "$RATE_LIMIT_PER_MIN" > ~/celeste/.env )
+                "$OPENAI_SECRET_KEY" "$OPENAI_MODEL" "$RATE_LIMIT_PER_MIN" > ~/ai-astrologer/.env )
 
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             docker pull "$IMAGE"
             docker logout ghcr.io
 
-            docker rm -f celeste 2>/dev/null || true
-            docker run -d --name celeste --restart unless-stopped \
-              -p 80:8000 --env-file ~/celeste/.env "$IMAGE"
+            docker rm -f ai-astrologer 2>/dev/null || true
+            docker run -d --name ai-astrologer --restart unless-stopped \
+              -p 8000:8000 --env-file ~/ai-astrologer/.env "$IMAGE"
 
             for i in $(seq 1 30); do curl -fsS http://127.0.0.1/health && break; sleep 2; done
-            curl -fsS http://127.0.0.1/health || { docker logs celeste; exit 1; }
+            curl -fsS http://127.0.0.1/health || { docker logs ai-astrologer; exit 1; }
 
             docker image prune -af --filter "until=72h" || true
             echo "Deployed $IMAGE"
