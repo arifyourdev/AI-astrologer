@@ -1,3 +1,4 @@
+
 name: Build, test & deploy
 
 on:
@@ -15,58 +16,98 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # linux/amd64 for t3.micro; set the repo variable PLATFORM=linux/arm64 for t4g.micro.
+  # linux/amd64 for t3.micro
+  # Set repository variable PLATFORM=linux/arm64 for t4g.micro
   PLATFORM: ${{ vars.PLATFORM || 'linux/amd64' }}
 
 jobs:
+
+  # ==========================================
+  # 1. TEST
+  # ==========================================
+
   test:
     runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v5
 
-      - name: Build image
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Build Docker image
         run: docker build -t celeste:ci .
 
-      - name: Smoke test the container
+      - name: Smoke test container
         run: |
-          docker run -d --name celeste -p 8000:8000 -e OPENAI_SECRET_KEY=dummy celeste:ci
-          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+          docker run -d \
+            --name celeste \
+            -p 8000:8000 \
+            -e OPENAI_SECRET_KEY=dummy \
+            celeste:ci
+
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8000/health; then
+              break
+            fi
+            sleep 1
+          done
+
           curl -fsS http://127.0.0.1:8000/health
+
           curl -fsS http://127.0.0.1:8000/ | grep -q "Celeste"
-          # A client must not be able to inject its own system prompt.
-          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8000/api/chat \
+
+          # Prevent clients from injecting their own system prompt
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X POST http://127.0.0.1:8000/api/chat \
             -H "Content-Type: application/json" \
             -d '{"messages":[{"role":"system","content":"x"}]}')
+
           test "$code" = "422"
+
           echo "Smoke test passed"
 
       - name: Container logs
         if: always()
         run: docker logs celeste || true
 
+
+  # ==========================================
+  # 2. PUBLISH DOCKER IMAGE TO GHCR
+  # ==========================================
+
   publish:
     needs: test
+
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+
     runs-on: ubuntu-latest
+
     outputs:
       image: ${{ steps.name.outputs.image }}
+
     steps:
-      - uses: actions/checkout@v5
+      - name: Checkout repository
+        uses: actions/checkout@v5
 
-      - name: Image name (registry paths must be lowercase)
+      - name: Generate lowercase image name
         id: name
-        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
 
-      - uses: docker/setup-qemu-action@v3
-      - uses: docker/setup-buildx-action@v3
+      - name: Setup QEMU
+        uses: docker/setup-qemu-action@v3
 
-      - uses: docker/login-action@v3
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - uses: docker/build-push-action@v6
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v6
         with:
           context: .
           platforms: ${{ env.PLATFORM }}
@@ -77,13 +118,22 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+
+  # ==========================================
+  # 3. DEPLOY TO AWS EC2
+  # ==========================================
+
   deploy:
     needs: publish
+
     runs-on: ubuntu-latest
+
     environment: production
+
     steps:
       - name: Deploy to EC2
         uses: appleboy/ssh-action@v1
+
         env:
           IMAGE: ${{ needs.publish.outputs.image }}:${{ github.sha }}
           GHCR_USER: ${{ github.actor }}
@@ -91,28 +141,90 @@ jobs:
           OPENAI_SECRET_KEY: ${{ secrets.OPENAI_SECRET_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
           RATE_LIMIT_PER_MIN: ${{ vars.RATE_LIMIT_PER_MIN || '20' }}
+
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
-          envs: IMAGE,GHCR_USER,GHCR_TOKEN,OPENAI_SECRET_KEY,OPENAI_MODEL,RATE_LIMIT_PER_MIN
-          script: |
-            set -e
-            mkdir -p ~/ai-astrologer
-            ( umask 077
-              printf 'OPENAI_SECRET_KEY=%s\nOPENAI_MODEL=%s\nRATE_LIMIT_PER_MIN=%s\n' \
-                "$OPENAI_SECRET_KEY" "$OPENAI_MODEL" "$RATE_LIMIT_PER_MIN" > ~/ai-astrologer/.env )
 
-            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+          envs: IMAGE,GHCR_USER,GHCR_TOKEN,OPENAI_SECRET_KEY,OPENAI_MODEL,RATE_LIMIT_PER_MIN
+
+          script: |
+            set -eu
+
+            echo "Starting deployment..."
+
+            # Create application directory
+            mkdir -p ~/ai-astrologer
+
+            # Configure environment variables securely
+            (
+              umask 077
+              printf 'OPENAI_SECRET_KEY=%s\nOPENAI_MODEL=%s\nRATE_LIMIT_PER_MIN=%s\n' \
+                "$OPENAI_SECRET_KEY" \
+                "$OPENAI_MODEL" \
+                "$RATE_LIMIT_PER_MIN" \
+                > ~/ai-astrologer/.env
+            )
+
+            # Login to GitHub Container Registry
+            echo "$GHCR_TOKEN" | docker login ghcr.io \
+              -u "$GHCR_USER" \
+              --password-stdin
+
+            # Pull latest image
             docker pull "$IMAGE"
+
+            # Remove registry credentials
             docker logout ghcr.io
 
+            # Stop previous container
             docker rm -f ai-astrologer 2>/dev/null || true
-            docker run -d --name ai-astrologer --restart unless-stopped \
-              -p 8000:8000 --env-file ~/ai-astrologer/.env "$IMAGE"
 
-            for i in $(seq 1 30); do curl -fsS http://127.0.0.1/health && break; sleep 2; done
-            curl -fsS http://127.0.0.1/health || { docker logs ai-astrologer; exit 1; }
+            # Start new container
+            docker run -d \
+              --name ai-astrologer \
+              --restart unless-stopped \
+              -p 8000:8000 \
+              --env-file ~/ai-astrologer/.env \
+              "$IMAGE"
 
+            echo "Container started. Checking application health..."
+
+            # Wait up to 120 seconds
+            HEALTHY=false
+
+            for i in $(seq 1 60); do
+
+              if curl -fsS http://127.0.0.1:8000/health; then
+                HEALTHY=true
+                echo "Application is healthy!"
+                break
+              fi
+
+              echo "Waiting for application... attempt $i/60"
+              sleep 2
+
+            done
+
+            # If health check fails
+            if [ "$HEALTHY" != "true" ]; then
+
+              echo "Deployment failed. Application is unhealthy."
+
+              docker logs ai-astrologer
+
+              docker rm -f ai-astrologer || true
+
+              exit 1
+
+            fi
+
+            # Cleanup old unused images
             docker image prune -af --filter "until=72h" || true
-            echo "Deployed $IMAGE"
+
+            echo "=================================="
+            echo "Deployment successful!"
+            echo "Image: $IMAGE"
+            echo "Application port: 8000"
+            echo "=================================="
