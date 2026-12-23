@@ -1,0 +1,6 @@
+# Only what app.py needs inside the container (requirements.txt covers the whole folder).
+fastapi==0.168.0
+uvicorn==0.56.0
+openai==3.68.0
+pydantic==2.14.4
+python-dotenv==1.2.4

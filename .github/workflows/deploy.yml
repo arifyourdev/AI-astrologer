@@ -1,0 +1,118 @@
+name: Build, test & deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # linux/amd64 for t3.micro; set the repo variable PLATFORM=linux/arm64 for t4g.micro.
+  PLATFORM: ${{ vars.PLATFORM || 'linux/amd64' }}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Build image
+        run: docker build -t celeste:ci .
+
+      - name: Smoke test the container
+        run: |
+          docker run -d --name celeste -p 8000:8000 -e OPENAI_SECRET_KEY=dummy celeste:ci
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/ | grep -q "Celeste"
+          # A client must not be able to inject its own system prompt.
+          code=$(curl -s -o /dev/null -w "%{http_code}" -X POST http://127.0.0.1:8000/api/chat \
+            -H "Content-Type: application/json" \
+            -d '{"messages":[{"role":"system","content":"x"}]}')
+          test "$code" = "422"
+          echo "Smoke test passed"
+
+      - name: Container logs
+        if: always()
+        run: docker logs celeste || true
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.name.outputs.image }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Image name (registry paths must be lowercase)
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: ${{ env.PLATFORM }}
+          push: true
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: publish
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Deploy to EC2
+        uses: appleboy/ssh-action@v1
+        env:
+          IMAGE: ${{ needs.publish.outputs.image }}:${{ github.sha }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          OPENAI_SECRET_KEY: ${{ secrets.OPENAI_SECRET_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
+          RATE_LIMIT_PER_MIN: ${{ vars.RATE_LIMIT_PER_MIN || '20' }}
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          envs: IMAGE,GHCR_USER,GHCR_TOKEN,OPENAI_SECRET_KEY,OPENAI_MODEL,RATE_LIMIT_PER_MIN
+          script: |
+            set -e
+            mkdir -p ~/celeste
+            ( umask 077
+              printf 'OPENAI_SECRET_KEY=%s\nOPENAI_MODEL=%s\nRATE_LIMIT_PER_MIN=%s\n' \
+                "$OPENAI_SECRET_KEY" "$OPENAI_MODEL" "$RATE_LIMIT_PER_MIN" > ~/celeste/.env )
+
+            echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
+            docker pull "$IMAGE"
+            docker logout ghcr.io
+
+            docker rm -f celeste 2>/dev/null || true
+            docker run -d --name celeste --restart unless-stopped \
+              -p 80:8000 --env-file ~/celeste/.env "$IMAGE"
+
+            for i in $(seq 1 30); do curl -fsS http://127.0.0.1/health && break; sleep 2; done
+            curl -fsS http://127.0.0.1/health || { docker logs celeste; exit 1; }
+
+            docker image prune -af --filter "until=72h" || true
+            echo "Deployed $IMAGE"
