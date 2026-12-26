@@ -1,0 +1,10 @@
+{% extends "admin/layout.html" %}{% block name %}Settings{% endblock %}
+{% macro option(name, title, help) %}<div class="option {{ kwargs.cls }}"><label for="{{ name }}"><span>{{ title }}<small>{{ help }}</small></span></label>{{ caller() }}</div>{% endmacro %}
+{% block page %}<div class="head"><div><h1>Settings</h1><p>Changes apply to the website straight away.</p></div></div>
+<form class="panel" method="post">
+  {% call option("ai_enabled", "AI astrologers", "Turn off to stop all OpenAI costs at once. Human chats and charts keep working.", cls="yes") %}<input class="switch" type="checkbox" role="switch" id="ai_enabled" name="ai_enabled" value="true"{% if setting("ai_enabled") %} checked{% endif %}>{% endcall %}
+  {% call option("signups_open", "New sign-ups", "Turn off to stop new accounts. People who have one can still log in.", cls="yes") %}<input class="switch" type="checkbox" role="switch" id="signups_open" name="signups_open" value="true"{% if setting("signups_open") %} checked{% endif %}>{% endcall %}
+  {% call option("free_ai_messages", "Free AI messages a day", "For each account. You can set a different number for one person on their page.") %}<input type="number" id="free_ai_messages" name="free_ai_messages" min="0" max="10000" value="{{ setting('free_ai_messages') }}" required>{% endcall %}
+  {% call option("site_notice", "Notice for all visitors", "Shown at the top of every page on the website. Leave empty for none.", cls="long") %}<input id="site_notice" name="site_notice" maxlength="300" value="{{ setting('site_notice') }}">{% endcall %}
+  {% call option("desk_notice", "Notice for astrologers", "Shown on every astrologer's desk.", cls="long") %}<input id="desk_notice" name="desk_notice" maxlength="300" value="{{ setting('desk_notice') }}">{% endcall %}
+  <div class="save"><button class="btn gold">Save settings</button></div></form>{% endblock %}

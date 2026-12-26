@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "parts.html" as ui %}
+{% set vedic = system == "vedic" %}
+{% block title %}{{ "Free kundli" if vedic else "Free birth chart" }} · Celeste{% endblock %}
+{% block main %}
+<h1>Your <em>{{ "kundli" if vedic else "birth chart" }}</em></h1>
+<p class="lead">{% if vedic %}A Vedic chart with sidereal positions (Lahiri), whole-sign houses and Vimshottari dasha.{% else %}A Western chart with tropical positions and whole-sign houses.{% endif %}
+ Prefer the {% if vedic %}<a href="/birth-chart">Western chart</a>{% else %}<a href="/kundli">Vedic kundli</a>{% endif %}?</p>
+<form id="chartForm" class="card" data-system="{{ system }}">
+  {{ ui.birth_fields(user) }}
+  <button class="btn gold">{{ "Show my kundli" if vedic else "Show my chart" }}</button>
+  <p class="error" role="alert" hidden></p>
+</form>
+<section id="result" aria-live="polite" hidden></section>
+<div id="next" class="card empty" hidden><h2>Want someone to read it with you?</h2>
+  <p>{% if user %}Save your birth details under <a href="/account">Account</a> and your astrologer will see this chart.{% else %}<a href="/register?next=/account">Create a free account</a>, save your birth details, and your astrologer will see this chart.{% endif %}</p>
+  <a class="btn gold" href="/astrologers?style={{ system }}">Find {{ "a Vedic" if vedic else "a Western" }} astrologer</a></div>
+{% endblock %}
+{% block scripts %}<script src="/static/js/chart.js?v={{ asset_version }}"></script>{% endblock %}

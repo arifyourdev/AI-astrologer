@@ -1,0 +1,10 @@
+{% extends "admin/layout.html" %}{% block name %}Users{% endblock %}
+{% block page %}
+<div class="head"><h1>Users</h1></div>
+<section class="panel"><div class="tools">{{ ad.tabs(request.url, "show", show, [("", "Everyone"), ("astrologers", "Astrologers"), ("admins", "Admins"), ("suspended", "Suspended")], "Show") }}
+{% if q %}<span class="muted">Matching “{{ q }}”. <a href="/admin/users">Clear</a></span>{% endif %}</div>
+{% if rows %}<div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th class="opt">Joined</th><th class="n opt">Chats</th><th class="opt">Last chat</th><th></th></tr></thead><tbody>
+{% for u, chats, last in rows %}<tr><td><a href="/admin/users/{{ u.id }}">{{ u.name }}</a></td><td>{{ u.email }}</td><td class="opt">{{ u.created_at | when("%d %b %Y") }}</td><td class="n opt">{{ chats or 0 }}</td><td class="opt">{{ last | ago }}</td>
+<td class="acts">{% if u.is_suspended %}<span class="tag suspended">Suspended</span>{% endif %}{% if u.is_admin %}<span class="tag">{{ "Owner" if u.is_owner else "Admin" }}</span>{% endif %}{% if u.astrologer %}<span class="tag">Astrologer</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+{{ ad.pager(request.url, number, more, rows | length, total) }}{% else %}<p class="none">Nobody matches.</p>{% endif %}</section>
+{% endblock %}

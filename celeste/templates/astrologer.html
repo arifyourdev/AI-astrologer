@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% import "parts.html" as ui %}
+{% block title %}{{ a.name }} · Celeste{% endblock %}
+{% block description %}{{ a.tagline }}{% endblock %}
+{% block main %}
+<div class="narrow">
+  {% if notice == "offline" %}<p class="note">{{ a.name }} just went offline. Try again later, or pick someone who's available now.</p>{% endif %}
+  {% if notice == "self" %}<p class="note">This is your own profile, so you can't start a chat with yourself.</p>{% endif %}
+  <article class="card profile">
+    <div class="row">{{ ui.avatar(a, "big") }}<div><h1>{{ a.name }}</h1><p class="tagline">{{ a.tagline }}</p>{{ ui.kind(a) }}</div></div>
+    <p class="bio">{{ a.bio }}</p>
+    <dl>
+      <div><dt>Topics</dt><dd>{{ a.specialties | join(", ") }}</dd></div>
+      <div><dt>Tradition</dt><dd>{{ a.styles | map("title") | join(" and ") }}</dd></div>
+      <div><dt>Speaks</dt><dd>{{ a.languages | join(", ") }}</dd></div>
+      {% if a.kind == "human" %}<div><dt>Experience</dt><dd>{{ a.experience_years }} years</dd></div>{% endif %}
+      <div><dt>Price</dt><dd>Free for now</dd></div>
+    </dl>
+    <div class="row foot">{{ ui.presence(a) }}
+      {% if a.available %}{{ ui.start(a, user, "Chat with " ~ a.name) }}{% else %}<a class="btn" href="/astrologers?online=true">See who's available</a>{% endif %}
+    </div>
+    <p class="muted">{% if a.kind == "ai" %}{{ a.name }} is an AI. Your name, saved birth details and messages are sent to OpenAI to write replies.{% else %}{{ a.name }} will see your name, saved birth details and birth chart.{% endif %}</p>
+  </article>
+</div>
+{% endblock %}

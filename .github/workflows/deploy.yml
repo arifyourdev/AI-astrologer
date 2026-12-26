@@ -55,15 +55,29 @@ jobs:
 
           curl -fsS http://127.0.0.1:8000/ | grep -q "Celeste"
 
-          # Prevent clients from injecting their own system prompt
-          code=$(curl -s -o /dev/null -w "%{http_code}" \
-            -X POST http://127.0.0.1:8000/api/chat \
+          # A real chart needs the planet and place data baked into the image
+          curl -fsS -X POST http://127.0.0.1:8000/api/chart \
             -H "Content-Type: application/json" \
-            -d '{"messages":[{"role":"system","content":"x"}]}')
+            -d '{"birth_date":"1990-08-15","birth_time":"06:30","place":"Delhi, India","system":"vedic"}' \
+            | grep -q '"ascendant":{'
 
-          test "$code" = "422"
+          # Chatting needs an account
+          code=$(curl -s -o /dev/null -w "%{http_code}" \
+            -X POST http://127.0.0.1:8000/api/conversations/1/messages \
+            -H "Content-Type: application/json" \
+            -d '{"content":"x"}')
+
+          test "$code" = "401"
 
           echo "Smoke test passed"
+
+      - name: Test suite, inside the same image
+        run: |
+          docker run --rm --user root \
+            -v "$PWD/tests:/app/tests:ro" \
+            -v "$PWD/requirements.dev.txt:/app/requirements.dev.txt:ro" \
+            celeste:ci \
+            sh -c "pip install -q -r requirements.dev.txt && python -m pytest -q -p no:cacheprovider tests"
 
       - name: Container logs
         if: always()
@@ -142,13 +156,14 @@ jobs:
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL || 'gpt-6-luna' }}
           RATE_LIMIT_PER_MIN: ${{ vars.RATE_LIMIT_PER_MIN || '20' }}
           DOMAIN: ${{ vars.DOMAIN || 'youngbee.online' }}
+          FREE_AI_MESSAGES_PER_DAY: ${{ vars.FREE_AI_MESSAGES_PER_DAY || '30' }}
 
         with:
           host: ${{ secrets.EC2_HOST }}
           username: ${{ secrets.EC2_USER }}
           key: ${{ secrets.EC2_SSH_KEY }}
 
-          envs: IMAGE,GHCR_USER,GHCR_TOKEN,OPENAI_SECRET_KEY,OPENAI_MODEL,RATE_LIMIT_PER_MIN,DOMAIN
+          envs: IMAGE,GHCR_USER,GHCR_TOKEN,OPENAI_SECRET_KEY,OPENAI_MODEL,RATE_LIMIT_PER_MIN,DOMAIN,FREE_AI_MESSAGES_PER_DAY
 
           script: |
             set -eu
@@ -161,10 +176,11 @@ jobs:
             # Configure environment variables securely
             (
               umask 077
-              printf 'OPENAI_SECRET_KEY=%s\nOPENAI_MODEL=%s\nRATE_LIMIT_PER_MIN=%s\n' \
+              printf 'OPENAI_SECRET_KEY=%s\nOPENAI_MODEL=%s\nRATE_LIMIT_PER_MIN=%s\nFREE_AI_MESSAGES_PER_DAY=%s\n' \
                 "$OPENAI_SECRET_KEY" \
                 "$OPENAI_MODEL" \
                 "$RATE_LIMIT_PER_MIN" \
+                "$FREE_AI_MESSAGES_PER_DAY" \
                 > ~/ai-astrologer/.env
             )
 
@@ -196,6 +212,7 @@ jobs:
               -p 127.0.0.1:8000:8000 \
               -e FORWARDED_ALLOW_IPS='*' \
               --env-file ~/ai-astrologer/.env \
+              -v celeste_data:/app/data \
               "$IMAGE"
 
             echo "Container started. Checking application health..."

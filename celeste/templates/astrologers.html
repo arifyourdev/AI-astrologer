@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "parts.html" as ui %}
+{% block title %}Astrologers · Celeste{% endblock %}
+{% block main %}
+<h1>Find your <em>astrologer</em></h1>
+<form class="filters" method="get">
+  {% macro pick(name, label, options) %}<label>{{ label }}<select name="{{ name }}">{% for v, t in options %}<option value="{{ v }}"{% if f[name] == v %} selected{% endif %}>{{ t }}</option>{% endfor %}</select></label>{% endmacro %}
+  {{ pick("kind", "Who", [("", "Everyone"), ("ai", "AI astrologers"), ("human", "Human astrologers")]) }}
+  {{ pick("topic", "Topic", [("", "Any topic")] + (topics | pairs)) }}
+  {{ pick("style", "Tradition", [("", "Vedic or Western"), ("vedic", "Vedic"), ("western", "Western")]) }}
+  {{ pick("language", "Language", [("", "Any language")] + (languages | pairs)) }}
+  <label class="check"><input type="checkbox" name="online" value="true"{% if f.online %} checked{% endif %}> Available now</label>
+  <button class="btn">Show</button>
+</form>
+{% if astrologers %}<div class="grid">{% for a in astrologers %}{{ ui.card(a, user) }}{% endfor %}</div>
+{% elif f.kind == "human" %}<div class="card empty"><h2>No human astrologers match yet</h2><p>We're just opening our doors. Try an AI astrologer today, or <a href="/apply">apply to join</a> if you practise yourself.</p></div>
+{% else %}<div class="card empty"><h2>Nobody matches those filters</h2><p><a href="/astrologers">Show everyone</a></p></div>{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% import "parts.html" as ui %}
+{% block title %}Account · Celeste{% endblock %}
+{% block main %}
+<div class="narrow">
+  <h1>Your account</h1>
+  {% if saved %}<p class="note good" role="status">Saved. Your astrologers will use these details. <a href="/astrologers">Find an astrologer</a></p>{% endif %}
+  <form class="card stack" method="post" action="/account">
+    <h2>Birth details</h2>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <label>Name<input name="name" value="{{ user.name }}" maxlength="80" required></label>
+    {{ ui.birth_fields(user) }}
+    <fieldset><legend>Preferred tradition</legend>
+      <label class="check"><input type="radio" name="preferred_style" value="vedic"{% if user.preferred_style == "vedic" %} checked{% endif %}> Vedic</label>
+      <label class="check"><input type="radio" name="preferred_style" value="western"{% if user.preferred_style == "western" %} checked{% endif %}> Western</label>
+    </fieldset>
+    <button class="btn gold">Save</button>
+  </form>
+  <h2>Your chats</h2>
+  {% if chats %}<ul class="list">{% for c in chats %}<li><a href="/chat/{{ c.id }}">{{ ui.avatar(c.astrologer, "small") }}<span><strong>{{ c.astrologer.name }}</strong><small>{{ c.updated_at | when("%d %b %Y") }}{% if c.status != "active" %} · {{ {"requested": "waiting for an answer"}.get(c.status, c.status) }}{% endif %}</small></span></a></li>{% endfor %}</ul>
+  {% else %}<p class="muted">No chats yet. <a href="/astrologers">Find an astrologer</a></p>{% endif %}
+</div>
+{% endblock %}

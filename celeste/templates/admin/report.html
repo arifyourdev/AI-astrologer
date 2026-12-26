@@ -1,0 +1,6 @@
+{% extends "admin/layout.html" %}{% block name %}Report{% endblock %}
+{% block page %}{% set c = r.conversation %}
+<div class="head"><div>{{ ad.crumb("/admin/reports", "Reports") }}<h1>{{ r.reason }}</h1><p>Reported by {{ c.user.name if r.sender == "user" else c.astrologer.name }}, {{ r.created_at | when }}</p></div>{% if r.is_open %}{{ ad.act("/admin/reports/" ~ r.id ~ "/close", "Close report", "", "gold") }}{% else %}<span class="tag">Closed</span>{% endif %}</div>
+<div class="split"><section class="panel"><header><h2>The chat</h2><small>Reading this is logged</small></header>{% if messages %}<div class="transcript">{% for m in messages %}<div class="{{ m.sender }}"><small>{{ c.user.name if m.sender == "user" else c.astrologer.name }}, {{ m.created_at | when }}</small><p>{{ m.content }}</p></div>{% endfor %}</div>{% else %}<p class="none">No messages were sent.</p>{% endif %}</section>
+<section class="panel"><header><h2>Details</h2></header><div class="pad">{% if r.details %}<p>“{{ r.details }}”</p>{% else %}<p class="muted">They didn't add details.</p>{% endif %}
+<div class="act"><p>To act on it, open the person or the astrologer.</p><a class="btn small" href="/admin/users/{{ c.user.id }}">{{ c.user.name }}</a><a class="btn small" href="/admin/astrologers/{{ c.astrologer.id }}">{{ c.astrologer.name }}</a></div></div></section></div>{% endblock %}

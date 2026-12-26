@@ -1,0 +1,48 @@
+{% import "art.html" as art %}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Celeste · Talk to an astrologer{% endblock %}</title>
+<meta name="description" content="{% block description %}Chat with AI and human astrologers, and get your free kundli, birth chart and daily horoscope.{% endblock %}">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23e9c46a'/><circle cx='16' cy='16' r='3' fill='%230b0a1f'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap">
+<script>if (localStorage.getItem("celeste-theme") === "dark") document.documentElement.dataset.theme = "dark";</script>
+<link rel="stylesheet" href="/static/css/app.css?v={{ asset_version }}">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<canvas id="stars" aria-hidden="true"></canvas>
+<header class="top">
+  <a class="brand" href="/"><span class="logo" aria-hidden="true">☉</span>Celeste</a>
+  <button class="theme" type="button" aria-label="Switch between light and dark">{{ art.icon("theme") }}</button>
+  <button class="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button>
+  <nav id="nav">
+    {% set here = request.url.path %}
+    {% for href, label in [("/astrologers", "Astrologers"), ("/kundli", "Kundli"), ("/birth-chart", "Birth chart"), ("/horoscope", "Horoscope")] %}
+    <a href="{{ href }}"{% if here.startswith(href) %} aria-current="page"{% endif %}>{{ label }}</a>
+    {% endfor %}
+    <span class="gap"></span>
+    {% if user %}
+      {% if user.astrologer %}<a href="/desk">My desk</a>{% endif %}
+      <a href="/account"{% if here == "/account" %} aria-current="page"{% endif %}>Account</a>
+      <form method="post" action="/logout"><button class="link">Log out</button></form>
+    {% else %}
+      <a href="/login">Log in</a>
+      <a href="/register">Sign up</a>
+    {% endif %}
+    <a class="btn gold small" href="/astrologers">Chat for free {{ art.icon("arrow") }}</a>
+  </nav>
+</header>
+{% if setting("site_notice") %}<p class="site-notice" role="status">{{ setting("site_notice") }}</p>{% endif %}
+<main>{% block main %}{% endblock %}</main>
+{% block footer %}
+<footer>
+  <p>Celeste is for reflection and fun. It isn't a substitute for medical, legal or financial advice.</p>
+  <p><a href="/apply">Work with us as an astrologer</a> · Place data by <a href="https://www.geonames.org/" rel="noopener">GeoNames</a> (CC BY 4.0) · Planet positions from NASA JPL</p>
+</footer>
+{% endblock %}
+<script src="/static/js/app.js?v={{ asset_version }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

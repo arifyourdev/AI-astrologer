@@ -1,0 +1,56 @@
+{# Line icons drawn on a 24x24 grid #}
+{% set PATHS = {
+  "heart": '<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20Z"/>',
+  "rings": '<circle cx="9" cy="14" r="5"/><circle cx="15" cy="14" r="5"/><path d="m7 6 2-2 2 2-2 2Z"/>',
+  "briefcase": '<rect x="3.5" y="8" width="17" height="11.5" rx="2.5"/><path d="M9 8V6a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3.5 13h17"/>',
+  "chart": '<path d="M4 4v16h16"/><path d="m8 14 3.5-4 3 2.5L19 7"/>',
+  "home": '<path d="m4 11 8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19Z"/><path d="M10 20v-5h4v5"/>',
+  "kundli": '<rect x="4" y="4" width="16" height="16" rx="1"/><path d="m4 4 16 16M20 4 4 20M12 4l8 8-8 8-8-8Z"/>',
+  "scale": '<path d="M12 4v16M8 20h8M5 7h14"/><path d="M5 7 2.5 13a2.7 2.7 0 0 0 5 0ZM19 7l-2.5 6a2.7 2.7 0 0 0 5 0Z"/>',
+  "book": '<path d="M12 6.5C10 5 7 4.5 4 5v13c3-.5 6 0 8 1.5 2-1.5 5-2 8-1.5V5c-3-.5-6 0-8 1.5ZM12 6.5v13"/>',
+  "sprout": '<path d="M12 20v-9M12 13C12 9 9 7 4.5 7 4.5 11 7.5 13 12 13ZM12 11c0-4 2.5-6.5 7.5-6.5C19.5 9 16.5 11 12 11Z"/>',
+  "hash": '<path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9h16M3.5 15h16"/>',
+  "cards": '<rect x="4" y="6" width="9" height="14" rx="1.5" transform="rotate(-8 8 13)"/><path d="m12.5 4.5 6 .9a1.5 1.5 0 0 1 1.3 1.7l-1.6 11a1.5 1.5 0 0 1-1.7 1.3"/>',
+  "lamp": '<path d="M3.5 13h17c-.5 4-4 6.5-8.5 6.5S4 17 3.5 13Z"/><path d="M12 10c-1.7 0-2.6-1.2-2.6-2.5C9.4 5.8 12 3.5 12 3.5s2.6 2.3 2.6 4C14.6 8.8 13.7 10 12 10Z"/>',
+  "sun": '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+  "wheel": '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.5"/><path d="M12 3.5v5M12 15.5v5M3.5 12h5M15.5 12h5"/>',
+  "chat": '<path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H11l-5 4v-4a2 2 0 0 1-2-2Z"/>',
+  "arrow": '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  "check": '<path d="m6 12.5 4 4 8-9"/>',
+  "theme": '<circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16Z" fill="currentColor"/>',
+} %}
+{% macro icon(name) %}<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">{{ PATHS[name] | safe }}</svg>{% endmacro %}
+
+{# Three original scenes for the hero, one for each tradition of question #}
+{% macro scene(name) %}
+<svg viewBox="0 0 240 380" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+{% if name == "sun" %}
+  <defs><linearGradient id="s1" x2="0" y2="1"><stop stop-color="#5b3fd1"/><stop offset=".45" stop-color="#d9709b"/><stop offset=".75" stop-color="#ffc566"/></linearGradient>
+  <radialGradient id="s2"><stop stop-color="#fffbe6"/><stop offset="1" stop-color="#ffd55e"/></radialGradient></defs>
+  <rect width="240" height="380" fill="url(#s1)"/>
+  <g stroke="#fff3c9" stroke-width="2" stroke-linecap="round" opacity=".65">{% for i in range(36) %}<path d="M120 {{ 88 if i % 3 == 0 else 100 }}V112" transform="rotate({{ i * 10 }} 120 190)"/>{% endfor %}</g>
+  <circle cx="120" cy="190" r="66" fill="none" stroke="#fff3c9" stroke-opacity=".7"/><circle cx="120" cy="190" r="54" fill="url(#s2)"/>
+  <g fill="#fff">{% for x, y, r in [(40, 60, 1.6), (78, 34, 1.1), (150, 48, 1.7), (196, 82, 1.2), (212, 40, 1), (24, 112, 1.1)] %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ r }}"/>{% endfor %}</g>
+  <path d="M0 268c40-26 74-30 112-10s84 14 128-14v136H0Z" fill="#b34a7c"/><path d="M0 306c52-30 96-18 138-4s70 6 102-12v90H0Z" fill="#6d2f7e"/>
+  <path d="M0 340c60-20 150-22 240 2v38H0Z" fill="#2f1a5e"/>
+  <g fill="#2f1a5e"><path d="M98 342v-26h44v26ZM94 316h52l-6-9h-40ZM104 307c0-20 8-22 16-40 8 18 16 20 16 40Z"/><path d="M119 254h2v16h-2Z"/></g>
+{% elif name == "moon" %}
+  <defs><linearGradient id="m1" x2="0" y2="1"><stop stop-color="#17123f"/><stop offset="1" stop-color="#7a63d8"/></linearGradient></defs>
+  <rect width="240" height="380" fill="url(#m1)"/>
+  <g fill="#fff">{% for x, y, r in [(36, 70, 1.8), (66, 132, 1.2), (190, 58, 1.5), (208, 150, 1.8), (92, 46, 1.1), (150, 226, 1.2), (44, 204, 1.5), (204, 214, 1)] %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ r }}"/>{% endfor %}</g>
+  <path d="M150 92a62 62 0 1 0 34 96 52 52 0 0 1-34-96Z" fill="#ffe7a8"/>
+  <path d="M0 262h240v118H0Z" fill="#3a2c8c"/>
+  <path d="M0 262c30-22 58-26 90-8 26 8 40 8 40 8ZM240 262c-26-26-54-22-74-6-10 6-20 6-20 6Z" fill="#221a5c"/>
+{% else %}
+  <defs><linearGradient id="p1" x2="0" y2="1"><stop stop-color="#0e3b4f"/><stop offset="1" stop-color="#6fc0b4"/></linearGradient>
+  <linearGradient id="p2" x2="0" y2="1"><stop stop-color="#ffe0a3"/><stop offset=".5" stop-color="#eea860"/><stop offset="1" stop-color="#c9744a"/></linearGradient></defs>
+  <rect width="240" height="380" fill="url(#p1)"/>
+  <g fill="#fff">{% for x, y, r in [(40, 56, 1.8), (88, 92, 1.1), (184, 60, 1.4), (214, 128, 1.7), (30, 176, 1.3), (208, 232, 1.2), (70, 250, 1)] %}<circle cx="{{ x }}" cy="{{ y }}" r="{{ r }}"/>{% endfor %}</g>
+  <g transform="rotate(-18 120 168)"><path d="M26 168a94 24 0 0 1 188 0" fill="none" stroke="#fbe6bf" stroke-width="7"/><circle cx="120" cy="168" r="52" fill="url(#p2)"/>
+  <path d="M26 168a94 24 0 0 0 188 0" fill="none" stroke="#fbe6bf" stroke-width="7"/><path d="M12 168a108 32 0 0 0 216 0" fill="none" stroke="#fbe6bf" stroke-width="2" opacity=".7"/></g>
+  <path d="m0 316 54-62 38 40 46-66 52 60 50-38v130H0Z" fill="#1d5a66"/><path d="m0 350 60-40 60 34 58-42 62 38v40H0Z" fill="#0e3342"/>
+{% endif %}
+</svg>{% endmacro %}
+
+{% macro wheel() %}<svg class="wheelart" viewBox="0 0 600 600" aria-hidden="true"><g fill="none" stroke="currentColor"><circle cx="300" cy="300" r="298"/><circle cx="300" cy="300" r="240"/><circle cx="300" cy="300" r="120"/>
+{% for i in range(12) %}<g transform="rotate({{ i * 30 }} 300 300)"><path d="M300 2v178M300 60l120 208"/><circle cx="300" cy="180" r="60" opacity=".6"/></g>{% endfor %}</g></svg>{% endmacro %}

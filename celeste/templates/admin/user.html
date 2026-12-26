@@ -1,0 +1,26 @@
+{% extends "admin/layout.html" %}{% block name %}{{ person.name }}{% endblock %}
+{% set url = "/admin/users/" ~ person.id %}
+{% block page %}
+<div class="head"><div>{{ ad.crumb("/admin/users", "Users") }}<h1>{{ person.name }}</h1><p>Joined {{ person.created_at | when("%d %b %Y") }}. {{ "Has saved birth details." if person.birth_date else "No birth details saved." }}</p></div>
+<div class="row">{% if person.is_owner %}<span class="tag">Owner</span>{% elif person.is_admin %}<span class="tag">Admin</span>{% endif %}{% if person.is_suspended %}<span class="tag suspended">Suspended</span>{% endif %}{% if person.astrologer %}<a class="btn small" href="/admin/astrologers/{{ person.astrologer.id }}">Astrologer profile</a>{% endif %}</div></div>
+<div class="split">
+<div class="stack">
+{% if changeable %}<form class="panel" method="post" action="{{ url }}"><header><h2>Account</h2></header><div class="pad">
+  <div class="fields"><label>Name<input name="name" maxlength="80" value="{{ person.name }}" required></label>
+  <label>Email<input type="email" name="email" maxlength="254" value="{{ person.email }}" required></label></div>
+  <div class="fields"><label>Free AI messages a day<input name="ai_limit" inputmode="numeric" value="{{ person.ai_limit if person.ai_limit is not none else '' }}" placeholder="{{ setting('free_ai_messages') }} (site setting)"><small>Leave empty to use the site setting</small></label></div>
+  {% if user.is_owner and person.id != user.id %}<label class="check"><input type="checkbox" name="is_admin" value="true"{% if person.is_admin %} checked{% endif %}> Admin: can use this dashboard, but not change you or other admins</label>
+  {% elif person.is_admin %}<input type="hidden" name="is_admin" value="true">{% endif %}</div>
+  <div class="save"><button class="btn gold">Save changes</button></div></form>
+{% else %}<p class="note">{{ person.email }}. Only the owner can change admin accounts.</p>{% endif %}
+<section class="panel"><header><h2>Recent chats</h2></header>{% if chats %}{% include "admin/chat_table.html" %}{% else %}<p class="none">No chats yet.</p>{% endif %}</section>
+</div>
+{% if changeable %}<section class="panel"><header><h2>Access</h2></header><div class="pad">
+  <div class="act"><p>Forgot their password? Create a one-time link and send it to them.</p>{{ ad.act(url ~ "/reset", "Create password link") }}</div>
+  {% if person.id != user.id %}
+  {% if person.is_suspended %}<div class="act"><p>They can't log in right now.</p>{{ ad.act(url ~ "/restore", "Restore") }}</div>
+  {% else %}<div class="act"><p>Suspending logs them out and stops them from coming back.</p>{{ ad.act(url ~ "/suspend", "Suspend", "Suspend " ~ person.name ~ "? They'll be logged out and their open chats will end.") }}</div>{% endif %}
+  <div class="act"><p>Deleting removes the account, birth details and all chats.</p>{{ ad.act(url ~ "/delete", "Delete", "Delete " ~ person.name ~ " (" ~ person.email ~ ") and all their chats? This can't be undone.", "danger") }}</div>
+  {% else %}<p class="muted">This is you, so you can't suspend or delete it here.</p>{% endif %}</div></section>{% endif %}
+</div>
+{% endblock %}

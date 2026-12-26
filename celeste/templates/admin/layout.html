@@ -1,0 +1,38 @@
+{% extends "admin/base.html" %}{% import "admin/parts.html" as ad %}
+{% block title %}{% block name %}{% endblock %}{% endblock %}
+{% macro item(href, label, icon, n=0, what="") %}{% set path = request.url.path %}<a href="{{ href }}"{% if path == href or (href != "/admin" and path.startswith(href)) %} aria-current="page"{% endif %}>{{ ad.icon(icon) }}{{ label }}{% if n %}<b title="{{ n }} {{ what }}">{{ n }}</b>{% endif %}</a>{% endmacro %}
+{% block body %}
+<a class="skip" href="#content">Skip to content</a>
+<div class="shell">
+<aside class="side" id="side">
+  <div class="brand"><i aria-hidden="true">☉</i>Celeste <span>Admin</span><button class="square close-side" type="button" aria-label="Close menu">{{ ad.icon("close") }}</button></div>
+  <nav aria-label="Admin">
+    {{ item("/admin", "Overview", "overview") }}
+    <h2>People</h2>
+    {{ item("/admin/users", "Users", "users") }}
+    {{ item("/admin/astrologers", "Astrologers", "star", counts.pending, "waiting for review") }}
+    <h2>Conversations</h2>
+    {{ item("/admin/chats", "Chats", "chat", counts.waiting, "waiting for an answer") }}
+    {{ item("/admin/reports", "Reports", "flag", counts.reports, "open") }}
+    <h2>System</h2>
+    {{ item("/admin/settings", "Settings", "settings") }}
+    {{ item("/admin/log", "Activity", "clock") }}
+  </nav>
+  <div class="me"><div><strong>{{ "Owner" if user.is_owner else "Admin" }}</strong><small title="{{ user.email }}">{{ user.email }}</small></div>
+    <form method="post" action="/admin/logout"><button aria-label="Log out" title="Log out">{{ ad.icon("logout") }}</button></form></div>
+</aside>
+<div>
+  <div class="bar"><button class="square open-side" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="side">{{ ad.icon("menu") }}</button>
+    <form class="find" action="/admin/users" role="search">{{ ad.icon("search") }}<input type="search" name="q" placeholder="Find a person" aria-label="Find a person by name or email" value="{{ q or '' }}"></form>
+    <div class="end"><a class="btn" href="/" target="_blank" rel="noopener" title="Open the website in a new tab">{{ ad.icon("open") }}<span>Website</span></a><button class="square theme" type="button" aria-label="Switch between light and dark">{{ ad.icon("theme") }}</button></div></div>
+  <main class="content" id="content">
+    {% if done %}<p class="note good" role="status">{{ done }}</p>{% endif %}
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% if link %}<div class="note link-note" role="status"><strong>Send this link to them. It works once, for 24 hours, and won't be shown again.</strong><div><input id="link" readonly value="{{ link }}" aria-label="Password link"><button class="btn gold" type="button" data-copy="link">Copy</button></div></div>{% endif %}
+    {% block page %}{% endblock %}
+  </main>
+</div></div>
+<dialog aria-labelledby="question"><form method="dialog"><p id="question"></p><div class="row"><button class="btn" value="no">Cancel</button><button value="yes"></button></div></form></dialog>
+<script src="/static/admin/admin.js?v={{ asset_version }}"></script>
+{% block scripts %}{% endblock %}
+{% endblock %}

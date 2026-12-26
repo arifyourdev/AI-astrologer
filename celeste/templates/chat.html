@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% import "parts.html" as ui %}
+{% block title %}Chat with {{ conv.user.name if role == "astrologer" else a.name }} · Celeste{% endblock %}
+{% block body_class %}chatting{% endblock %}
+{% block main %}
+{% set ai = a.kind == "ai" %}
+<div class="chathead">
+  <div class="row">
+    {% if role == "astrologer" %}<div><strong>{{ conv.user.name }}</strong><small id="state"></small></div>
+    {% else %}{{ ui.avatar(a, "small") }}<div><strong>{{ a.name }}</strong><small id="state">{{ "AI astrologer" if ai }}</small></div>{% endif %}
+  </div>
+  <div class="row">
+  {% if ai %}
+    <button type="button" class="btn small" id="voice" hidden aria-pressed="false">Read aloud</button>
+    <form method="post" action="/chat/start"><input type="hidden" name="slug" value="{{ a.slug }}"><input type="hidden" name="new" value="true"><button class="btn small">New reading</button></form>
+  {% else %}
+    {% if role == "astrologer" %}<form method="post" action="/chat/{{ conv.id }}/accept" data-when="requested" hidden><button class="btn gold small">Accept</button></form>
+    <form method="post" action="/chat/{{ conv.id }}/decline" data-when="requested" hidden><button class="btn small">Decline</button></form>
+    {% else %}<form method="post" action="/chat/{{ conv.id }}/end" data-when="requested" hidden><button class="btn small">Cancel request</button></form>{% endif %}
+    <form method="post" action="/chat/{{ conv.id }}/end" data-when="active" hidden><button class="btn small">End chat</button></form>
+  {% endif %}
+  </div>
+</div>
+{% if role == "astrologer" %}
+<details class="card facts"><summary>{{ conv.user.name }}'s birth chart</summary>
+  {% if chart %}<p>{{ conv.user.birth_date }}{% if conv.user.birth_time %} at {{ conv.user.birth_time }}{% else %}, time unknown{% endif %}, {{ conv.user.birth_place }} ({{ chart.system | title }})</p>
+  <ul>{% if chart.ascendant %}<li>Ascendant: {{ chart.ascendant.sign }} {{ chart.ascendant.degree }}</li>{% endif %}
+  {% for p in chart.planets %}<li>{{ p.name }}: {{ p.sign }} {{ p.degree }}{% if p.house %}, house {{ p.house }}{% endif %}{% if p.nakshatra %}, {{ p.nakshatra }} {{ p.pada }}{% endif %}{% if p.retrograde %}, retrograde{% endif %}</li>{% endfor %}</ul>
+  {% if chart.dasha and chart.dasha.current %}<p>Dasha: {{ chart.dasha.current.lord }}{% if chart.dasha.current_antar %} / {{ chart.dasha.current_antar.lord }}, until {{ chart.dasha.current_antar.end }}{% endif %}</p>{% endif %}
+  {% else %}<p>No complete birth details saved. Ask for date, time and place.</p>{% endif %}
+</details>{% endif %}
+{% if reported %}<p class="note good" role="status">Thank you. We'll read this chat and take a look.</p>{% endif %}
+<div id="log" class="log" role="log" aria-live="polite"></div>
+<form id="composer" class="composer">
+  <div class="box">
+    <textarea id="input" rows="1" maxlength="4000" aria-label="Your message" placeholder="Write a message"></textarea>
+    <button type="button" class="btn small" id="mic" hidden>Speak</button>
+    <button class="btn gold small" id="send" disabled>Send</button>
+  </div>
+  <p id="hint" class="muted">{% if ai and not (user.birth_date and user.birth_place) %}<a href="/account">Add your birth details</a> for a reading based on your own chart.{% endif %}</p>
+</form>
+<details class="report"><summary>Report this chat</summary><form class="stack" method="post" action="/chat/{{ conv.id }}/report">
+  <label>What's wrong?<select name="reason" required>{% for r in reasons %}<option>{{ r }}</option>{% endfor %}</select></label>
+  <label>Details<textarea name="details" rows="2" maxlength="1000"></textarea><small>Our team will be able to read this whole chat.</small></label><button class="btn small">Send report</button></form></details>
+<script type="application/json" id="data">{{ {"id": conv.id, "ai": ai, "role": role, "status": conv.status, "name": conv.user.name if role == "astrologer" else a.name, "messages": messages, "topics": a.specialties} | tojson }}</script>
+{% endblock %}
+{% block footer %}{% endblock %}
+{% block scripts %}{% if a.kind == "ai" %}<script src="/static/js/vendor/marked.min.js"></script><script src="/static/js/vendor/purify.min.js"></script>{% endif %}
+<script src="/static/js/chat.js?v={{ asset_version }}"></script>{% endblock %}

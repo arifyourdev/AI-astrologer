@@ -1,0 +1,32 @@
+{% import "art.html" as art %}
+{% macro avatar(a, size="") %}<span class="avatar {{ size }} {{ a.kind }}{{ " live" if a.available }}" style="--h: {{ (a.id * 67 + 190) % 360 }}" aria-hidden="true">{% if a.photo %}<img src="/photos/{{ a.photo }}" alt="" loading="lazy">{% else %}{{ (a.symbol ~ "\ufe0e") if a.symbol else a.initials }}{% endif %}</span>{% endmacro %}
+
+{% macro kind(a) %}{% if a.kind == "ai" %}<span class="tag ai">AI astrologer</span>{% else %}<span class="tag human">Human astrologer</span>{% endif %}{% endmacro %}
+
+{% macro presence(a) %}<span class="presence {{ 'on' if a.available else 'off' }}">{{ "Available now" if a.available else "Offline" }}</span>{% endmacro %}
+
+{% macro start(a, user, label="Chat now") %}
+{% if not user %}<a class="btn gold" href="/login?next=/astrologers/{{ a.slug }}">{{ label }}</a>
+{% elif a.available %}<form method="post" action="/chat/start"><input type="hidden" name="slug" value="{{ a.slug }}"><button class="btn gold">{{ label }}</button></form>
+{% else %}<a class="btn" href="/astrologers/{{ a.slug }}">View profile</a>{% endif %}
+{% endmacro %}
+
+{% macro card(a, user) %}
+<article class="card person">
+  <div class="row between">{{ avatar(a) }}{{ kind(a) }}</div>
+  <h3><a href="/astrologers/{{ a.slug }}">{{ a.name }}</a></h3>
+  <ul class="pills" aria-label="Topics">{% for s in a.specialties[:3] %}<li>{{ s }}</li>{% endfor %}</ul>
+  <p class="tagline">{{ a.tagline }}</p>
+  <p class="meta">{{ a.languages | join(", ") }}<br>{{ a.styles | map("title") | join(" and ") }}{% if a.kind == "human" %}, {{ a.experience_years }} years' experience{% endif %}</p>
+  <div class="row between">{{ presence(a) }}<strong>Free</strong></div>
+  <div class="pair"><a class="btn" href="/astrologers/{{ a.slug }}">Profile</a>{% if a.available %}{{ start(a, user, "Chat") }}{% endif %}</div>
+</article>
+{% endmacro %}
+
+{% macro birth_fields(u=None) %}
+<div class="fields">
+  <label>Birth date<input type="date" name="birth_date" min="1900-01-01" max="2050-12-31" value="{{ u.birth_date if u else '' }}"></label>
+  <label>Birth time<input type="time" name="birth_time" value="{{ u.birth_time if u else '' }}"><small>Leave empty if you don't know it</small></label>
+  <label class="wide">Birth place<input name="birth_place" class="place" autocomplete="off" placeholder="Start typing a town or city" value="{{ u.birth_place if u else '' }}"></label>
+</div>
+{% endmacro %}

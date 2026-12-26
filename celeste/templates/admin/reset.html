@@ -1,0 +1,3 @@
+{% extends "admin/gate.html" %}{% block title %}Choose a password{% endblock %}
+{% block box %}<form method="post" action="/reset/{{ token }}"><h1>Choose a password</h1>{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <label>Password<input type="password" name="password" minlength="8" maxlength="200" autocomplete="new-password" required autofocus><small>At least 8 characters</small></label><button class="btn gold">Save password</button></form>{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "admin/layout.html" %}{% block name %}Reports{% endblock %}
+{% block page %}<div class="head"><div><h1>Reports</h1><p>Chats that someone asked you to look at.</p></div></div>
+<section class="panel"><div class="tools">{{ ad.tabs(request.url, "closed", "true" if closed else "", [("", "Open", counts.reports), ("true", "Closed")], "Status") }}</div>
+{% if rows %}<div class="scroll"><table><thead><tr><th>Reason</th><th>From</th><th class="opt">About</th><th class="opt">Sent</th></tr></thead><tbody>{% for r in rows %}{% set c = r.conversation %}<tr><td><a href="/admin/reports/{{ r.id }}">{{ r.reason }}</a></td><td>{{ c.user.name if r.sender == "user" else c.astrologer.name }}</td><td class="opt">{{ c.astrologer.name if r.sender == "user" else c.user.name }}</td><td class="opt">{{ r.created_at | ago }}</td></tr>{% endfor %}</tbody></table></div>{{ ad.pager(request.url, number, more, rows | length, total) }}
+{% else %}<p class="none">{{ "No closed reports." if closed else "No open reports. When someone reports a chat, it shows up here." }}</p>{% endif %}</section>{% endblock %}

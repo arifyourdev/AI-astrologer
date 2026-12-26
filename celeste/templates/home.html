@@ -1,0 +1,46 @@
+{% extends "base.html" %}{% import "parts.html" as ui %}
+{% block body_class %}home{% endblock %}
+{% block main %}
+<section class="hero">
+  {{ art.wheel() }}
+  <div class="pitch">
+    <a class="live-pill" href="/astrologers?online=true"><i></i>{{ available }} astrologers available now <span class="stackup">{% for a in astrologers[:3] %}{{ ui.avatar(a, "tiny") }}{% endfor %}</span></a>
+    <h1>Bring your question. <em>We'll bring the chart.</em></h1>
+    <ul class="ticks"><li>{{ art.icon("check") }}Free kundli from real planet positions</li><li>{{ art.icon("check") }}AI and human astrologers, always labelled</li></ul>
+    <a class="btn gold large" href="/astrologers">Start a free chat {{ art.icon("arrow") }}</a>
+    <dl class="numbers"><div><dt>free AI messages a day</dt><dd>{{ free }}</dd></div><div><dt>languages</dt><dd>{{ languages }}</dd></div><div><dt>traditions, Vedic and Western</dt><dd>2</dd></div></dl>
+  </div>
+  <div class="arches">
+    {% for name, a in scenes %}<a href="/astrologers{{ "/" ~ a.slug if a }}">{{ art.scene(name) }}<span>{% if a %}{{ a.name }} <small>{{ a.specialties[0] }}</small>{% else %}Astrologers{% endif %}</span></a>
+    {% endfor %}
+  </div>
+</section>
+<div class="sky-strip"><strong>In the sky today</strong><ul><li>{{ sky.phase }}, {{ sky.lit }}% lit</li>{% for p in sky.planets %}<li>{{ p.name }} in {{ p.sign }}{% if p.retrograde %} <small>retrograde</small>{% endif %}</li>{% endfor %}</ul></div>
+
+<section>
+  <div class="head"><h2>Meet your <em>astrologers</em></h2><a class="btn" href="/astrologers">View everyone {{ art.icon("arrow") }}</a></div>
+  <p class="lead">AI astrologers answer straight away. Human astrologers are reviewed by us before they can take a chat.</p>
+  <div class="grid">{% for a in astrologers %}{{ ui.card(a, user) }}{% endfor %}</div>
+</section>
+
+<section>
+  <div class="head"><h2>What's on <em>your mind?</em></h2></div>
+  <div class="grid topics">{% for topic, icon, hue in topics %}<a class="card tile" style="--h: {{ hue }}" href="/astrologers?topic={{ topic | urlencode }}"><span class="badge">{{ art.icon(icon) }}</span><h3>{{ topic }}</h3><span class="go">{{ art.icon("arrow") }}</span></a>{% endfor %}</div>
+</section>
+
+<section>
+  <div class="head"><h2>Free <em>tools</em></h2></div>
+  <div class="grid tools">{% for href, icon, name, text in [
+    ("/kundli", "kundli", "Vedic kundli", "Lagna, rashi, nakshatra and dasha"), ("/birth-chart", "wheel", "Western birth chart", "Sun, Moon, rising and every planet"),
+    ("/horoscope", "sun", "Horoscope", "Today, tomorrow, week and month"), ("/astrologers?topic=Tarot", "cards", "Tarot", "Draw cards on a question"),
+    ("/astrologers?topic=Numerology", "hash", "Numerology", "Your numbers, with the working")] %}<a class="card tool" href="{{ href }}"><span class="badge">{{ art.icon(icon) }}</span><h3>{{ name }}</h3><p>{{ text }}</p></a>{% endfor %}</div>
+</section>
+
+<section id="horoscope">
+  <div class="head"><h2>Your <em>horoscope</em></h2></div>
+  {% include "reader.html" %}
+</section>
+
+<section class="card join"><div><h2>Do you read charts?</h2><p>Apply with your experience and languages. Once you're approved, you choose when you're available.</p></div><a class="btn" href="/apply">Apply as an astrologer</a></section>
+{% endblock %}
+{% block scripts %}<script src="/static/js/reader.js?v={{ asset_version }}"></script>{% endblock %}

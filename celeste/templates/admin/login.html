@@ -1,0 +1,7 @@
+{% extends "admin/gate.html" %}{% block title %}Log in{% endblock %}
+{% block box %}<form method="post" action="/admin/login"><h1>Log in</h1><input type="hidden" name="next" value="{{ next }}">
+  {% if changed %}<p class="note good" role="status">Your password is saved. Log in with it now.</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <label>Email<input type="email" name="email" value="{{ email }}" maxlength="254" autocomplete="username" required autofocus></label>
+  <label>Password<input type="password" name="password" maxlength="200" autocomplete="current-password" required></label>
+  <button class="btn gold">Log in</button></form>{% endblock %}

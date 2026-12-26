@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% set new = mode == "register" %}
+{% block title %}{{ "Sign up" if new else "Log in" }} · Celeste{% endblock %}
+{% block main %}
+<div class="slim">
+  <h1>{{ "Create your account" if new else "Welcome back" }}</h1>
+  <form class="card stack" method="post" action="/{{ mode }}">
+    <input type="hidden" name="next" value="{{ next }}">
+    {% if changed %}<p class="note good" role="status">Your password is changed. Log in with the new one.</p>{% endif %}
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% if new %}<label>Name<input name="name" value="{{ name }}" maxlength="80" autocomplete="name" required></label>{% endif %}
+    <label>Email<input type="email" name="email" value="{{ email }}" maxlength="254" autocomplete="email" required></label>
+    <label>Password<input type="password" name="password" maxlength="200" {% if new %}minlength="8" autocomplete="new-password"{% else %}autocomplete="current-password"{% endif %} required>{% if new %}<small>At least 8 characters</small>{% endif %}</label>
+    <button class="btn gold">{{ "Sign up" if new else "Log in" }}</button>
+  </form>
+  <p class="muted">{% if new %}Already have an account? <a href="/login?next={{ next | urlencode }}">Log in</a>{% else %}New here? <a href="/register?next={{ next | urlencode }}">Create an account</a>{% endif %}</p>
+</div>
+{% endblock %}

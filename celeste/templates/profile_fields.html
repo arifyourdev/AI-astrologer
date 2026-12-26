@@ -1,0 +1,13 @@
+{# Shared by the astrologer's own form and the admin form #}
+{% import "parts.html" as ui %}
+<div class="photo-row">{% if a and a.id %}{{ ui.avatar(a, "big") }}{% endif %}
+  <label>Photo<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"><small>JPG, PNG or WebP, up to 5 MB. Cropped to a square.</small></label>
+  {% if a and a.photo %}<label class="check"><input type="checkbox" name="remove_photo" value="true"> Remove photo</label>{% endif %}</div>
+<label>Display name<input name="name" maxlength="80" value="{{ a.name if a else user.name }}" required></label>
+<label>One-line introduction<input name="tagline" maxlength="140" value="{{ a.tagline if a else '' }}" required></label>
+<label>About<textarea name="bio" rows="5" maxlength="2000" required>{{ a.bio if a else '' }}</textarea><small>Training, approach, what a chat is like</small></label>
+<fieldset><legend>Tradition</legend>{% for s in ["vedic", "western"] %}<label class="check"><input type="checkbox" name="styles" value="{{ s }}"{% if a and s in a.styles %} checked{% endif %}> {{ s | title }}</label>{% endfor %}</fieldset>
+<fieldset><legend>Specialties</legend>{% for s in topics %}<label class="check"><input type="checkbox" name="specialties" value="{{ s }}"{% if a and s in a.specialties %} checked{% endif %}> {{ s }}</label>{% endfor %}</fieldset>
+<fieldset><legend>Languages</legend>{% for s in all_languages %}<label class="check"><input type="checkbox" name="languages" value="{{ s }}"{% if a and s in a.languages %} checked{% endif %}> {{ s }}</label>{% endfor %}</fieldset>
+{% if not a or a.kind != "ai" %}<div class="fields"><label>Years of experience<input type="number" name="experience_years" min="0" max="70" value="{{ a.experience_years or 0 if a else 0 }}" required></label>
+<label>Price per minute (₹)<input type="number" name="price_per_min" min="0" max="5000" value="{{ a.price_per_min or 0 if a else 0 }}" required><small>For when paid chats start</small></label></div>{% endif %}

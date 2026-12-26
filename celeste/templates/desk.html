@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My desk · Celeste{% endblock %}
+{% block main %}
+<div class="narrow">
+  <div class="head"><h1>{{ a.name }}'s desk</h1><a href="/apply">Edit profile</a></div>
+  {% if a.status == "pending" %}<p class="note">Your application is being reviewed. You can go online as soon as it's approved.</p>
+  {% elif a.status == "rejected" %}<p class="note">Your profile isn't live. Update it and save to send it for review again.</p>
+  {% elif a.status == "paused" %}<p class="note">Your profile is paused, so it isn't shown on the site right now. Contact us if you have questions.</p>
+  {% else %}
+  {% if setting("desk_notice") %}<p class="note">{{ setting("desk_notice") }}</p>{% endif %}
+  <section class="card"><dl class="mini"><div><dt>People helped</dt><dd>{{ stats.people }}</dd></div><div><dt>Chats</dt><dd>{{ stats.chats }}</dd></div><div><dt>Answered</dt><dd>{{ stats.answer_rate ~ "%" if stats.answer_rate is not none else "None yet" }}</dd></div><div><dt>Typical wait</dt><dd>{{ stats.wait or "None yet" }}</dd></div></dl><p class="muted">Last {{ stats.days }} days</p></section>
+  <div class="card row spread"><div><strong class="presence {{ 'on' if a.is_online else 'off' }}">{{ "You're available" if a.is_online else "You're offline" }}</strong><p class="muted">{{ "Keep this page or a chat open. Closing them all sets you offline." if a.is_online else "People can only start a chat while you're available." }}</p></div>
+    <form method="post" action="/desk/online"><input type="hidden" name="online" value="{{ 'false' if a.is_online else 'true' }}"><button class="btn {{ '' if a.is_online else 'gold' }}">{{ "Go offline" if a.is_online else "Go online" }}</button></form></div>
+  {% macro chats(title, rows, empty) %}<h2>{{ title }}</h2>{% if rows %}<ul class="list">{% for c in rows %}<li><a href="/chat/{{ c.id }}"><span><strong>{{ c.user.name }}</strong><small>{% if c.status == "requested" %}Asked {{ c.created_at | ago }}{% else %}{{ c.updated_at | when("%d %b, %H:%M") }}{% endif %}</small></span></a></li>{% endfor %}</ul>{% else %}<p class="muted">{{ empty }}</p>{% endif %}{% endmacro %}
+  <div id="desk">{{ chats("Waiting for you", waiting, "Nobody's waiting right now.") }}{{ chats("In progress", active, "No open chats.") }}{% if past %}{{ chats("Past chats", past, "") }}{% endif %}</div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if a.status == "approved" %}<script src="/static/js/desk.js?v={{ asset_version }}"></script>{% endif %}{% endblock %}

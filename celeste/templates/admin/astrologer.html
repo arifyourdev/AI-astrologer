@@ -1,0 +1,27 @@
+{% extends "admin/layout.html" %}{% block name %}{{ a.name if a.id else "Add astrologer" }}{% endblock %}
+{% set ai = a.kind == "ai" %}{% set url = "/admin/astrologers/" ~ (a.id or "new") %}
+{% block page %}
+<div class="head"><div>{{ ad.crumb("/admin/astrologers", "Astrologers") }}<h1>{{ a.name if a.id else ("Add an AI astrologer" if ai else "Add a human astrologer") }}</h1></div>{% if a.id %}<div class="row">{{ ad.status(a.status) }}<span class="tag">{{ ad.kind(a) }}</span>{% if a.status == "approved" %}<a class="btn small" href="/astrologers/{{ a.slug }}" target="_blank" rel="noopener">View on website</a>{% endif %}</div>{% endif %}</div>
+{% if a.status == "pending" and a.id %}<div class="note decide"><p>This application needs your decision. Read the profile below first.</p><div class="row">{{ ad.act(url ~ "/status", "Reject", "", "", {"status": "rejected"}) }}{{ ad.act(url ~ "/status", "Approve", "", "gold", {"status": "approved"}) }}</div></div>{% endif %}
+{% if a.status == "removed" %}<p class="note">Deleted. Kept only so people can read their old chats.</p>{% endif %}
+<div class="{{ 'split' if stats }}">
+<div class="stack">
+{% if a.status != "removed" %}
+<form class="panel" method="post" action="{{ url }}" enctype="multipart/form-data"><header><h2>Profile</h2></header><div class="pad">
+  {% if not a.id %}<input type="hidden" name="kind" value="{{ a.kind }}">{% if not ai %}<label>Their email<input type="email" name="email" maxlength="254" value="{{ email }}" required><small>If they don't have an account, we'll create one and give you a link to send them.</small></label>{% endif %}{% endif %}
+  {% include "profile_fields.html" %}
+  {% if ai %}<label>Personality and focus<textarea name="persona" rows="5" maxlength="4000" required>{{ a.persona }}</textarea><small>Instructions for the AI: how it talks and what it looks at. The safety rules always apply on top.</small></label>
+  <div class="fields"><label>Symbol<input name="symbol" maxlength="2" value="{{ a.symbol }}"><small>Shown when there's no photo</small></label></div>{% endif %}
+  <label class="check"><input type="checkbox" name="featured" value="true"{% if a.featured %} checked{% endif %}> Featured: show first in lists</label></div>
+  <div class="save"><button class="btn gold">{{ "Save profile" if a.id else "Add astrologer" }}</button></div></form>{% endif %}
+{% if stats %}<section class="panel"><header><h2>Recent chats</h2></header>{% if chats %}{% include "admin/chat_table.html" %}{% else %}<p class="none">No chats yet.</p>{% endif %}</section>{% endif %}
+</div>
+{% if stats %}<div class="stack">
+<section class="panel"><header><h2>Last {{ stats.days }} days</h2></header><dl class="pad facts"><div><dt>People</dt><dd>{{ stats.people }}</dd></div><div><dt>Chats</dt><dd>{{ stats.chats }}</dd></div>{% if not ai %}<div><dt>Answered</dt><dd>{{ stats.answer_rate ~ "%" if stats.answer_rate is not none else "None yet" }}</dd></div><div><dt>Typical wait</dt><dd>{{ stats.wait or "None yet" }}</dd></div>{% endif %}</dl></section>
+{% if not ai and a.user_id %}<section class="panel"><header><h2>Login</h2>{% if a.status == "approved" %}<span class="presence {{ 'on' if a.is_online }}">{{ "Online" if a.is_online else "Offline" }}</span>{% endif %}</header><div class="pad"><div class="act"><p><a href="/admin/users/{{ a.user.id }}">{{ a.user.email }}</a></p>{% if a.is_online %}{{ ad.act(url ~ "/offline", "Set offline") }}{% endif %}</div></div></section>{% endif %}
+{% if a.status != "removed" or ai %}<section class="panel"><header><h2>Visibility</h2></header><div class="pad">
+  {% if a.status == "approved" %}<div class="act"><p>Pausing hides them from the website and ends open chats.</p>{{ ad.act(url ~ "/status", "Pause", "Pause " ~ a.name ~ "? Open chats will end.", "", {"status": "paused"}) }}</div>
+  {% elif a.status != "pending" %}<div class="act"><p>Not shown on the website.</p>{{ ad.act(url ~ "/status", "Put live", "", "gold", {"status": "approved"}) }}</div>{% endif %}
+  {% if a.status != "removed" %}<div class="act"><p>Deleting removes the profile. People keep their chat history{% if not ai %}, and the astrologer keeps their login{% endif %}.</p>{{ ad.act(url ~ "/delete", "Delete", "Delete " ~ a.name ~ "'s astrologer profile? People who chatted with them keep their history.", "danger") }}</div>{% endif %}</div></section>{% endif %}
+</div>{% endif %}</div>
+{% endblock %}

@@ -1,0 +1,5 @@
+{% extends "admin/layout.html" %}{% block name %}Chats{% endblock %}
+{% block page %}<div class="head"><div><h1>Chats</h1><p>Who is talking to whom, not what they say. You can read a chat only if someone in it reports it.</p></div></div>
+<section class="panel"><div class="tools">{{ ad.tabs(request.url, "status", status, [("", "All"), ("requested", "Waiting", counts.waiting), ("active", "Open"), ("ended", "Ended"), ("declined", "Declined")], "Status") }}
+<form method="get">{% if status %}<input type="hidden" name="status" value="{{ status }}">{% endif %}<select name="kind" aria-label="Type" data-go>{% for v, t in [("", "AI and human"), ("human", "Human only"), ("ai", "AI only")] %}<option value="{{ v }}"{% if v == kind %} selected{% endif %}>{{ t }}</option>{% endfor %}</select><noscript><button class="btn">Show</button></noscript></form></div>
+{% if rows %}{% set chats = rows %}{% include "admin/chat_table.html" %}{{ ad.pager(request.url, number, more, rows | length, total) }}{% else %}<p class="none">No chats match.</p>{% endif %}</section>{% endblock %}

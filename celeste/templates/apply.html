@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Work with us · Celeste{% endblock %}
+{% block main %}
+<div class="narrow">
+  <h1>{{ "Your astrologer profile" if a and a.id else "Work with us as an astrologer" }}</h1>
+  <p class="lead">Tell people who you are and what you read. We review every new profile before it goes live. Chats are free for now, so there are no payouts yet.</p>
+  <form class="card stack" method="post" action="/apply" enctype="multipart/form-data">
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% include "profile_fields.html" %}
+    <button class="btn gold">{{ "Save profile" if a and a.id else "Send application" }}</button>
+  </form>
+</div>
+{% endblock %}

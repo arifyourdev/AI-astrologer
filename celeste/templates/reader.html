@@ -1,0 +1,22 @@
+{# Horoscope panel. Links work without JavaScript; reader.js swaps this whole block in place. #}
+{% import "art.html" as art %}
+{% macro href(s, p) %}/horoscope/{{ s[0] | lower }}{% if p != "today" %}?period={{ p }}{% endif %}{% endmacro %}
+<div class="reader"{% if pending %} data-load="{{ href(sign, period) }}"{% endif %}>
+  <nav class="tabs" aria-label="Period">{% for p in periods %}<a href="{{ href(sign, p) }}"{% if p == period %} aria-current="true"{% endif %}>{{ {"week": "This week", "month": "This month"}.get(p, p | title) }}</a>{% endfor %}</nav>
+  <nav class="signs" aria-label="Sign">{% for s in SIGNS %}<a href="{{ href(s, period) }}"{% if s[0] == sign[0] %} aria-current="true"{% endif %}><span class="g" aria-hidden="true">{{ s[2] }}&#xFE0E;</span>{{ s[0] }}<small>{{ s[1] }}</small></a>{% endfor %}</nav>
+  <article class="card reading" aria-live="polite">
+    <header class="row"><span class="g big" aria-hidden="true">{{ sign[2] }}&#xFE0E;</span>
+      <div><h3>{{ sign[0] }} <small>{{ sign[1] }}</small></h3><small>{{ SIGN_DATES[sign[0]] }}</small></div><span class="when">{{ label }}</span></header>
+    {% if reading %}
+    <div class="cols">
+      <div class="stack"><p class="overview">{{ reading.overview }}</p>
+        <div class="row"><a class="btn gold" href="/astrologers">Ask an astrologer {{ art.icon("arrow") }}</a><a class="btn" href="/kundli">Find my Moon sign</a></div>
+        <p class="muted">Written by AI from the real planet positions. Western readers use their Sun sign, Vedic readers their Moon sign (rashi).</p></div>
+      <dl class="levels">{% for key, name in [("love", "Love"), ("work", "Work"), ("money", "Money"), ("wellbeing", "Wellbeing")] %}{% set area = reading[key] %}
+        <div class="{{ key }}"><dt>{{ name }}<b>{{ ["Quiet", "Gentle", "Steady", "Good", "Strong"][area.level - 1] }}</b></dt>
+        <dd><span class="bar" aria-hidden="true"><i style="width: {{ area.level * 20 }}%"></i></span>{{ area.text }}</dd></div>{% endfor %}</dl>
+    </div>
+    {% elif pending %}<p class="muted wait">Reading the sky for {{ sign[0] }}</p>
+    {% else %}<p>This reading isn't ready yet. Please try again in a few minutes.</p>{% endif %}
+  </article>
+</div>

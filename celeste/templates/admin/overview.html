@@ -1,0 +1,39 @@
+{% extends "admin/layout.html" %}{% block name %}Overview{% endblock %}
+{% macro stat(label, value, key=None, note="") %}<div><span>{{ label }}</span><strong>{{ value }}</strong><small>{% if key and change[key] is not none %}<b class="{{ 'up' if change[key] > 0 else 'down' if change[key] < 0 }}">{{ "%+d" % change[key] }}%</b> vs previous {{ days }} days{% else %}{{ note }}{% endif %}</small></div>{% endmacro %}
+{% macro chart(id, title, sub) %}<figure class="panel chart" data-chart="{{ id }}"><figcaption><h2>{{ title }}</h2><p class="muted">{{ sub }}</p></figcaption><div class="plot"></div>
+  <details><summary>Show as a table</summary><div class="scroll"><table><thead><tr><th>Date</th>{% for s in charts[id].series %}<th class="n">{{ s.name }}</th>{% endfor %}</tr></thead><tbody>{% for d in charts[id].dates | reverse %}{% set i = loop.revindex0 %}<tr><td>{{ d }}</td>{% for s in charts[id].series %}<td class="n">{{ s["values"][i] }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div></details></figure>{% endmacro %}
+{% macro todo(href, icon, text) %}<li><span class="flag">{{ ad.icon(icon) }}</span><a class="grow" href="{{ href }}">{{ text }}</a></li>{% endmacro %}
+{% block page %}
+{% import "parts.html" as ui %}
+<div class="head"><h1>Overview</h1>{{ ad.tabs(request.url, "days", days | string, [("7", "7 days"), ("30", "30 days"), ("90", "90 days")], "Date range") }}</div>
+<section class="panel strip" aria-label="Key numbers">
+  {{ stat("New sign-ups", now.signups, "signups", users ~ " in total") }}
+  {{ stat("Active people", now.active, "active", "sent at least one message") }}
+  {{ stat("Messages from people", now.messages, "messages", "to AI and human astrologers") }}
+  {{ stat("Human chats answered", now.answer_rate ~ "%" if now.answer_rate is not none else "None yet", None, "typical wait " ~ now.wait if now.wait else "no requests in this period") }}
+</section>
+<div class="split">
+<div class="stack">
+  {{ chart("messages", "Messages per day", "What people sent to AI and human astrologers") }}
+  {{ chart("signups", "Sign-ups per day", "New accounts") }}
+  <section class="panel"><header><h2>Most active astrologers</h2><a href="/admin/astrologers">All astrologers</a></header>
+  {% if top %}<div class="scroll"><table><thead><tr><th>Astrologer</th><th>Type</th><th class="n">People</th><th class="n">Chats</th><th class="n opt">Messages</th></tr></thead><tbody>{% for a, chats, people, messages in top %}<tr><td><a class="who" href="/admin/astrologers/{{ a.id }}">{{ ui.avatar(a) }}{{ a.name }}</a></td><td>{{ ad.kind(a) }}</td><td class="n">{{ people }}</td><td class="n">{{ chats }}</td><td class="n opt">{{ messages }}</td></tr>{% endfor %}</tbody></table></div>
+  {% else %}<p class="none">No chats in the last {{ days }} days.</p>{% endif %}</section>
+</div>
+<div class="stack">
+  <section class="panel"><header><h2>Needs attention</h2></header>
+  {% if counts.pending or counts.reports or counts.waiting or not setting("ai_enabled") or not setting("signups_open") %}<ul class="feed">
+    {% if counts.waiting %}{{ todo("/admin/chats?status=requested", "chat", counts.waiting ~ (" people are" if counts.waiting > 1 else " person is") ~ " waiting for an astrologer") }}{% endif %}
+    {% if counts.reports %}{{ todo("/admin/reports", "flag", counts.reports ~ " open report" ~ ("s" if counts.reports > 1 else "")) }}{% endif %}
+    {% if counts.pending %}{{ todo("/admin/astrologers?status=pending", "star", counts.pending ~ " astrologer application" ~ ("s" if counts.pending > 1 else "") ~ " to review") }}{% endif %}
+    {% if not setting("ai_enabled") %}{{ todo("/admin/settings", "settings", "AI astrologers are turned off") }}{% endif %}
+    {% if not setting("signups_open") %}{{ todo("/admin/settings", "settings", "Sign-ups are closed") }}{% endif %}</ul>
+  {% else %}<p class="none">You're all caught up.</p>{% endif %}</section>
+  <section class="panel"><header><h2>Astrologers online</h2><span class="muted">{{ online | length }}</span></header>
+  {% if online %}<ul class="feed">{% for a in online[:8] %}<li>{{ ui.avatar(a) }}<a class="grow" href="/admin/astrologers/{{ a.id }}">{{ a.name }}</a></li>{% endfor %}</ul>{% else %}<p class="none">No human astrologers are online.</p>{% endif %}</section>
+  <section class="panel"><header><h2>Newest people</h2><a href="/admin/users">All users</a></header>
+  <ul class="feed">{% for u in newest %}<li><div class="grow"><a href="/admin/users/{{ u.id }}">{{ u.name }}</a></div><small>{{ u.created_at | ago }}</small></li>{% endfor %}</ul></section>
+</div></div>
+<script type="application/json" id="charts">{{ charts | tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="/static/admin/charts.js?v={{ asset_version }}"></script>{% endblock %}

@@ -1,6 +1,13 @@
-# Only what app.py needs inside the container (requirements.txt covers the whole folder).
+# Only what the app needs inside the container (requirements.txt covers the whole folder).
 fastapi==0.168.0
 uvicorn==0.56.0
+websockets==17.4
 openai==3.68.0
 pydantic==2.14.4
 python-dotenv==1.2.4
+python-multipart==0.0.37
+SQLAlchemy==2.1.10
+Jinja2==3.1.6
+skyfield==1.55
+tzdata==2026.6
+pillow==13.0.0
